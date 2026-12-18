@@ -1,0 +1,44 @@
+{
+  "server": {
+    "listen": "0.0.0.0",
+    "port": 18768,
+    "config": "remote-server.json",
+    "keys": "keys",
+    "device": "cuda",
+    "search": true
+  },
+  "logs": "logs",
+  "verify_port": 18771,
+  "dashboard": {
+    "port": 18769,
+    "viewer_port": 18770,
+    "viewer_address": "192.168.1.10"
+  },
+  "models": {
+    "hf_repo": "<owner>/DeepJunqi",
+    "revision": "main",
+    "dir": "models",
+    "weights": "<path of the move network in the repo>.pt",
+    "belief": "<path of the belief network in the repo>.pt"
+  },
+  "clients": {
+    "a": {
+      "ssh": "user@192.168.1.21",
+      "key": "~/.ssh/deepjunqi_client",
+      "own_id": 10001,
+      "package_dir": "C:\\DeepJunqi-QQ\\venv\\Lib\\site-packages\\deepjunqi_qq",
+      "task": "DeepJunqiRemoteClient",
+      "gui_task": "DeepJunqiGuiHelper",
+      "log": "%LOCALAPPDATA%\\DeepJunqi\\client-events.log"
+    },
+    "b": {
+      "ssh": "user@192.168.1.22",
+      "key": "~/.ssh/deepjunqi_client",
+      "own_id": 10002,
+      "package_dir": "C:\\DeepJunqi-QQ\\venv\\Lib\\site-packages\\deepjunqi_qq",
+      "task": "DeepJunqiRemoteClient",
+      "gui_task": "DeepJunqiGuiHelper",
+      "log": "%LOCALAPPDATA%\\DeepJunqi\\client-events.log"
+    }
+  }
+}

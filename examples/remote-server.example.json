@@ -1,0 +1,20 @@
+{
+  "accounts": {
+    "a": 10001,
+    "b": 10002
+  },
+  "room_name": "华山论剑2",
+  "bootstrap": true,
+  "confirm_each_match": false,
+  "auto_surrender": true,
+  "inference": {
+    "weights": "models/move.pt",
+    "belief_weights": "models/belief.pt",
+    "training_layouts": "models/training-layouts.json"
+  },
+  "search": {
+    "crowded_network_kl": 0.6,
+    "crowded_pieces": 49,
+    "settled_pieces": 42
+  }
+}

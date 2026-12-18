@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepJunqi · 实战控制台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ed;color:#20362f;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1120px;margin:auto;padding:40px 24px}header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:2px solid #294d40;padding-bottom:20px;margin-bottom:24px}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1px}small,.muted,dt{color:#536a60}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}article,section{background:#fffefa;border:1px solid #cbd4c8;border-radius:12px;padding:22px}article h2{font-size:23px}.badge{background:#e4f1e8;color:#205742;padding:3px 10px;border-radius:12px}.warn{color:#972e20;background:#ffeadf}
+dl{display:grid;grid-template-columns:84px 1fr;gap:6px;margin:18px 0}dd{margin:0;overflow-wrap:anywhere}.bar{display:flex;overflow:hidden;background:#e4e8df;border-radius:8px;height:16px;margin:9px 0}.bar i{transition:width .4s}.win{background:#247954}.draw{background:#c5c9ba}.loss{background:#ba6648}
+.legend{font-variant-numeric:tabular-nums;font-size:14px}.detail{margin-top:16px;border-top:1px solid #e1e6dc;padding-top:10px;overflow-wrap:anywhere;font-size:13px}section{margin-top:20px}section h2{font-size:18px}form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:14px;margin:14px 0}label{display:grid;gap:4px}select,input,button{font:inherit;padding:8px 12px;border:1px solid #aabbb0;border-radius:6px;background:white;color:inherit}button{background:#214e3d;color:white;cursor:pointer}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}
+@media(max-width:700px){main{padding:20px 12px}.cards{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}article,section{padding:16px}}
+
+#arena{margin:0 0 18px;padding:18px;background:#193e36;color:#f5f2e8}
+#arena small,#arena .muted{color:#c3d2c4}#arena button{min-height:44px;background:#305649;color:white;border-color:#789485}
+.arenaLayout{display:grid;grid-template-columns:minmax(0,630px) minmax(190px,1fr);align-items:center;gap:28px}
+#boardScroll{width:100%;overflow:auto;overscroll-behavior-x:contain;border-radius:6px}
+#field{display:block;width:100%;aspect-ratio:1;}#boardScroll.zoomed #field{width:145%;min-width:560px}
+#seatValues{display:grid;gap:15px;font-size:14px;font-variant-numeric:tabular-nums}#seatValues .bar{height:8px;background:#436252}
+#cellInfo{min-height:24px}#share{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#inviteLink{overflow-wrap:anywhere}
+@media(max-width:740px){.arenaLayout{display:flex;flex-direction:column;gap:7px}.arenaInfo{width:100%}#seatValues{gap:4px}
+#arena{padding:10px 6px}#arena>.row,.arenaInfo{padding:0 6px}main{padding:10px 6px}header{margin-bottom:10px;padding:4px 6px 9px;gap:2px}
+#arena .row{flex-wrap:wrap;gap:4px}#cellInfo:empty{display:none}#controls select,#controls input,#controls button{min-height:44px;font-size:16px}}
+</style>
+<main><header><h1>DeepJunqi <small>实战控制台</small></h1><span id="clock" role="status">正在连接宿主…</span></header>
+<section id="arena"><div class="row"><div><h2 id="boardTitle">等待棋盘</h2><small id="where"></small></div><div><button id="switchboard" hidden>切换棋盘</button> <button id="zoom">放大</button></div></div>
+<div class="arenaLayout"><div id="boardScroll"><canvas id="field" width="680" height="680" aria-label="四国军棋直播棋盘"></canvas></div><div class="arenaInfo"><div id="seatValues"></div><p id="cellInfo" aria-live="polite"></p></div></div></section>
+<div class="cards" id="cards"></div>
+<template id="card"><article><div class="row"><h2></h2><span class="badge"></span></div><dl></dl>
+<div class="row"><strong>本方价值头</strong><small class="stamp"></small></div>
+<div class="bar" aria-hidden="true"><i class="win"></i><i class="draw"></i><i class="loss"></i></div><div class="legend"></div><p class="detail"></p></article></template>
+<section id="admin"><h2>操作</h2><small id="drawPolicy"></small><form id="thresholds"><label>投降负率 % <input name="loss" type="number" min="0" max="100" step="any" required></label>
+<label>接受和棋 % <input name="accept_draw" type="number" min="0" max="100" step="any" required></label>
+<label>主动求和 % <input name="offer_draw" type="number" min="0" max="100" step="any" required></label>
+<button>保存阈值</button></form><form id="controls"><label>执行端<select id="member"><option value="all">A + B 两端</option><option value="a">A 端</option><option value="b">B 端</option></select></label>
+<label>指令<select id="op"><option value="hold-ready">暂缓准备</option><option value="allow-ready">允许准备</option><option value="stop-after-match">本局结束后停止</option><option value="resume">恢复运行</option><option value="pause">暂停运行</option><option value="table">换桌</option><option value="room">换房间</option><option value="offer-draw">主动求和</option><option value="accept-draw">接受当前求和</option><option value="surrender">投降</option><option value="stop">立即停止</option></select></label>
+<label id="param" hidden><span></span><input id="arg" autocomplete="off"></label><button id="send" disabled>执行指令</button></form><output id="receipt" aria-live="polite"></output></section><section id="share" hidden><strong>手机观战</strong><a id="inviteLink">打开只读直播</a><button id="copy">复制链接</button><span id="copied"></span></section></main>
+<script src="/board.js"></script>
+<script>
+const $=id=>document.getElementById(id), phases={match:'对局中',table:'已入座',result:'结算中',room:'房间内',lobby:'大厅',unknown:'待识别'};
+const nodes={}, roles=['a','b'];let online=false,busy=false;
+for(const role of roles){const card=$('card').content.firstElementChild.cloneNode(true);card.querySelector('h2').textContent=role.toUpperCase()+' 端';$('cards').append(card);nodes[role]=card}
+function show(role,s){
+ const card=nodes[role],badge=card.querySelector('.badge'),dl=card.querySelector('dl');
+ badge.textContent=s.connected?(phases[s.phase]||s.phase):'离线';badge.classList.toggle('warn',!s.connected||s.history_interrupted);
+ const r=s.last_result, flags=s.flags||[], states=[s.stopped?'已停止':s.paused?'已暂停':'运行中',s.ready_held?'暂缓准备':'',s.stop_after_match?'局后停止':'',s.finishing_unpaired?'等待单端完局':''].filter(Boolean);
+ const rows=[['位置',[s.observed_room,s.observed_table_id&&('第 '+s.observed_table_id+' 桌')].filter(Boolean).join(' · ')||'—'],['配对',s.paired?'已核对对家':'待核对'],['控制状态',states.join(' · ')],['观测',s.history_interrupted?'历史中断':s.obs_step!=null?'第 '+s.obs_step+' 步':'等待开局'],['当前操作',s.pending|| (flags.includes('side-seat-empty')?'等待侧座':'—')],['客户端回执',r?[r.command,r.result,r.reason].filter(Boolean).join(' · '):'—']];
+ dl.replaceChildren();for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd)}
+ const e=s.evaluation;card.querySelector('.stamp').textContent=e?'估值 · 第 '+e.ply+' 步':'等待本局估值';
+ const labels=[];for(const [key,name] of [['win','胜'],['draw','和'],['loss','负']]){const p=e?100*e[key]:0;card.querySelector('.'+key).style.width=p+'%';labels.push(name+' '+(e?p.toFixed(1)+'%':'—'))}
+ card.querySelector('.legend').textContent=labels.join('　');card.querySelector('.detail').textContent=s.detail||'';
+}
+function enable(){ $('send').disabled=!online||busy }
+async function refresh(){try{const res=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(4500)}),d=await res.json();if(!res.ok||!d.ok)throw Error();if(d.draw_policy && d.team_surrender_policy && !$('thresholds').dataset.loaded){
+ const f=$('thresholds');for(const [k,v] of Object.entries({loss:d.team_surrender_policy.both_loss_above,accept_draw:d.draw_policy.accept_above,offer_draw:d.draw_policy.offer_above}))f.elements[k].value=Number((v*100).toFixed(6));f.dataset.loaded='1'
+}if(d.draw_policy)$('drawPolicy').textContent='按本局仍在场的己方账号判定。各端和棋率均超过 '+(100*d.draw_policy.accept_above) .toFixed(2)+'% 时同意和棋，均超过 '+(100*d.draw_policy.offer_above) .toFixed(2)+'% 时主动求和。'+(d.team_surrender_policy?.enabled?'各端负率均超过 '+(100*d.team_surrender_policy.both_loss_above) .toFixed(2)+'% 时投降。':'');for(const role of roles)show(role,d.members[role]);await updateBoards(d.members);online=true;$('clock').textContent='实时 · '+new Date().toLocaleTimeString()}catch{online=false;$('clock').textContent='连接中断 · 保留上次读数'}enable();setTimeout(refresh,1000)}
+$('op').onchange=()=>{const room=$('op').value==='room',needs=room||$('op').value==='table';$('param').hidden=!needs;$('param').firstElementChild.textContent=room?'房间全名':'桌号';$('arg').value='';$('arg').required=needs;$('arg').type=room?'text':'number';$('arg').min='1';$('arg').max='9999'};
+$('controls').onsubmit=async ev=>{ev.preventDefault();if(!online||busy)return;const op=$('op').value,member=$('member').value,body={op,member},action=$('op').selectedOptions[0].textContent,target=$('member').selectedOptions[0].textContent;
+ if(op==='room'||op==='table')body[op==='room'?'room':'table_id']=$('arg').value.trim();
+ if(['offer-draw','accept-draw','surrender','stop','room','table'].includes(op)&&!confirm(target+'：'+action+' '+(body.room||body.table_id||'')+'？'))return;
+ busy=true;enable();try{const res=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)}),d=await res.json();$('receipt').textContent=new Date().toLocaleTimeString()+' · '+target+' · '+action+' · '+(d.ok?'宿主已接受':(d.detail||'未接受'))}catch{$('receipt').textContent='未收到宿主确认，请核对端状态。'}finally{busy=false;enable()}};
+$('thresholds').onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,button=f.querySelector('button');button.disabled=true;
+ try{
+  const thresholds=Object.fromEntries(Array.from(new FormData(f),([k,v])=>[k,Number(v)/100]));
+  const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'set-thresholds',member:'all',thresholds})});
+  const d=await r.json();$('receipt').textContent=d.ok?'两端阈值已生效':d.detail;
+ }catch{$('receipt').textContent='未收到宿主确认，请核对当前阈值。'}finally{button.disabled=false}
+};
+$('admin').hidden=spectator;
+if(!spectator)fetch('/api/invite').then(r=>r.json()).then(({url})=>{if(!url)return;$('inviteLink').href=url;$('share').hidden=false;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('copied').textContent='已复制'}catch{prompt('手机观战链接',url)}}}).catch(()=>{});
+refresh();
+</script></html>

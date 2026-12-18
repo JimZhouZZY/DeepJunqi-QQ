@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepjunqi-qq"
+version = "0.1.0"
+description = "Play four-dark Junqi (四国军棋四暗) in the QQ Game desktop client with the DeepJunqi engine"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+  "deepjunqi",
+  "numpy>=1.24",
+  "Pillow>=10",
+  "opencv-python-headless>=4.8",
+]
+
+[project.optional-dependencies]
+# The decision server runs the networks and the search.
+server = ["torch>=2.5"]
+# The client runs on the Windows machine that shows QQ Game.
+client = ["windows-capture>=2.0.1,<3; platform_system == 'Windows'"]
+# Host tools: daily model update from Hugging Face.
+tools = ["huggingface_hub>=0.24"]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.urls]
+Engine = "https://github.com/jimzhouzzy/deepjunqi"
+
+[tool.setuptools]
+packages = ["deepjunqi_qq"]
+
+[tool.setuptools.package-data]
+deepjunqi_qq = ["assets/*", "*.html", "*.js"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+indent-width = 2
+extend-exclude = ["build", ".venv"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
